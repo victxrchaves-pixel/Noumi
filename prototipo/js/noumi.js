@@ -38,6 +38,7 @@
       hev.innerHTML=last.map(function(e,i){var isLast=i===last.length-1;return '<div'+(isLast?' class="hit"':'')+'><span>'+esc(e.n)+'</span>'+(isLast?DOT:CHECK)+'</div>';}).join('');
     }
     setText('kme-count',events.length+(events.length===1?' evento':' eventos'));
+    var kc=$('kme-count'); if(kc) kc.setAttribute('data-n',events.length);
     setText('kme-secs',Object.keys(seen).length+'/'+total);
   }
   setInterval(function(){
@@ -318,4 +319,43 @@
 
   track('page_view',location.pathname.split('/').pop()||'/');
   onScroll();
+})();
+
+/* Barra de reserva del móvil: aparece al dejar atrás la portada y se esconde al llegar al calendario o al pie.
+   Solo en pantallas estrechas; en escritorio no existe. */
+(function(){
+  'use strict';
+  if(document.querySelector('.book-wrap[data-booking]')) return;          // reservar.html ya es el calendario
+  var mq=window.matchMedia('(max-width:680px)');
+  var inline=document.querySelector('[data-booking][data-goal]');
+  var bar=document.createElement('div');
+  bar.className='mbar'; bar.id='mbar';
+  bar.innerHTML='<a class="btn btn-primary mbar-cta" href="#reservar"'+(inline?' data-goal="'+inline.getAttribute('data-goal')+'"':'')+'>'+
+    '<span class="mbar-txt"><b>Reservar llamada</b><small>30 min · sin compromiso</small></span>'+
+    '<span class="ic"><svg class="i" viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span></a>';
+  document.body.appendChild(bar);
+  var main=document.querySelector('main'), hero=main&&main.firstElementChild;
+  var book=document.getElementById('reservar'), foot=document.querySelector('.site-foot');
+  var state={hero:true, book:false, foot:false};
+  function sync(){
+    var on=mq.matches && !state.hero && !state.book && !state.foot && !document.querySelector('.bk-modal[open]');
+    bar.classList.toggle('is-on',on);
+    document.documentElement.classList.toggle('has-mbar',on);
+    var a=bar.firstChild; if(on) a.removeAttribute('tabindex'); else a.setAttribute('tabindex','-1');
+    bar.setAttribute('aria-hidden',on?'false':'true');
+  }
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.target===hero) state.hero=e.isIntersecting;
+        else if(e.target===book) state.book=e.isIntersecting;
+        else if(e.target===foot) state.foot=e.isIntersecting;
+      });
+      sync();
+    },{threshold:0,rootMargin:'0px 0px -12% 0px'});
+    [hero,book,foot].forEach(function(t){ if(t) io.observe(t); });
+  } else { state.hero=false; }
+  if(mq.addEventListener) mq.addEventListener('change',sync);
+  new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+  sync();
 })();
