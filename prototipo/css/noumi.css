@@ -200,7 +200,7 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
 /* Tres anuncios 16:9 enteros: la ganadora grande y las otras dos al lado */
 .tests-win{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:auto auto;align-items:start}
 .tests-win .win{grid-row:span 2}
-.tests-win img.t-img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;box-shadow:none}
+.tests-win img.t-img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;box-shadow:none}
 .tests-win .win img.t-img{box-shadow:0 0 0 2px var(--lime)}
 .tests figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;color:var(--muted)}
 .tests em{font-style:normal;font-size:11.5px;background:var(--fg);color:var(--bg);padding:2px 8px;border-radius:999px}
@@ -211,7 +211,7 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
 .browser .shot{position:relative;border-radius:6px 6px 0 0;overflow:hidden}
 .browser .shot img{display:block;width:100%;height:auto}
 .browser .shot-169 img{aspect-ratio:16/9;object-fit:cover}
-.browser .cta.cta-top{top:19%;bottom:auto;right:3%}
+.browser .cta.cta-top{top:12%;bottom:auto;right:4%}
 .browser .cta{position:absolute;right:12px;bottom:12px;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:550;background:var(--lime);color:var(--on-lime);padding:7px 12px;border-radius:999px;box-shadow:0 8px 20px -8px rgba(0,0,0,.45)}
 .browser .cta code{font-family:var(--f-mono);font-size:12px;font-weight:400;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:999px}
 .evl{display:grid;gap:6px;font-family:var(--f-mono);font-size:12.5px}
