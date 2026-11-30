@@ -971,7 +971,7 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
   /* Pasos en vertical: cada paso seguido de su detalle, todos visibles */
   .s3{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:12px}
   .s3-tab,.s3-panel{grid-column:1;grid-row:auto!important}
-  .s3-tab{cursor:default;padding:18px 4px 0;background:transparent!important}
+  .s3-tab{padding:18px 4px 0;background:transparent!important}
   .s3-tab .s3-n{background:var(--fg);border-color:var(--fg);color:var(--bg)}
   .s3-bar,.s3-pause{display:none}
   .tests{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:72%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
@@ -980,7 +980,12 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
   .browser .cta:not(.cta-top){right:8px;bottom:8px}
   .browser .cta{gap:5px;font-size:10.5px;padding:4px 5px 4px 9px}
   .browser .cta code{font-size:10px;padding:1px 5px}
-  .s3-panel{display:flex;animation:none;padding:24px;margin-bottom:12px}
+  .s3-panel,.s3-panel.is-active{display:none;animation:none;padding:24px;margin-bottom:12px}
+  .s3-panel.is-open,.s3-panel.is-open.is-active{display:flex;animation:s3open .3s cubic-bezier(.23,1,.32,1)}
+  .s3-tab{position:relative;cursor:pointer;padding-right:44px;padding-bottom:18px}
+  .s3-tab::after{content:"";position:absolute;right:12px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:2px solid var(--fg);border-bottom:2px solid var(--fg);transform:rotate(45deg);transition:transform .25s cubic-bezier(.23,1,.32,1)}
+  .s3-tab[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:-2px}
+  @keyframes s3open{from{opacity:0}}
 }
 @media (max-width:680px){
   body{font-size:16px}
@@ -1009,7 +1014,7 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *{transition:none!important}
-  .s3-panel.is-active{animation:none}
+  .s3-panel.is-active,.s3-panel.is-open{animation:none}
   .s3-tab.is-active .s3-bar i{animation:none;width:100%}
 }
 

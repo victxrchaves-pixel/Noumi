@@ -86,18 +86,24 @@
   });
 
   /* Servicios: tres pasos. En escritorio avanzan solos (la barra marca el tiempo) y se pueden pulsar;
-     se pausan con el ratón encima, con el foco dentro o fuera de pantalla. En móvil se ven todos. */
+     se pausan con el ratón encima, con el foco dentro o fuera de pantalla. En móvil son desplegables. */
   var s3=document.querySelector('.s3');
   if(s3){
     var tabs=[].slice.call(s3.querySelectorAll('.s3-tab'));
     var panels=[].slice.call(s3.querySelectorAll('.s3-panel'));
     var desk=window.matchMedia?matchMedia('(min-width: 901px)'):{matches:true};
     var show=function(i,byUser){
-      tabs.forEach(function(t,j){t.classList.toggle('is-active',j===i);t.setAttribute('aria-expanded',(j===i||!desk.matches)?'true':'false');});
+      tabs.forEach(function(t,j){t.classList.toggle('is-active',j===i);t.setAttribute('aria-expanded',desk.matches?(j===i?'true':'false'):(panels[j].classList.contains('is-open')?'true':'false'));});
       panels.forEach(function(p,j){p.classList.toggle('is-active',j===i);});
       if(byUser) track('service_step',tabs[i].getAttribute('data-name'));
     };
-    tabs.forEach(function(t,i){t.addEventListener('click',function(){ if(desk.matches) show(i,true); });});
+    // En móvil cada paso se despliega y se pliega al tocarlo
+    tabs.forEach(function(t,i){t.addEventListener('click',function(){
+      if(desk.matches){ show(i,true); return; }
+      var open=!panels[i].classList.contains('is-open');
+      panels[i].classList.toggle('is-open',open); t.setAttribute('aria-expanded',open?'true':'false');
+      if(open) track('service_step',t.getAttribute('data-name'));
+    });});
     s3.addEventListener('animationend',function(e){
       if(e.animationName!=='s3fill'||!desk.matches) return;
       var i=tabs.findIndex(function(t){return t.classList.contains('is-active');});
