@@ -146,7 +146,6 @@
   }
 
   var ARROW='<span class="ic"><svg class="i" viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span>';
-  var LOGO=(document.querySelector('.logo .logo-mark')||{}).outerHTML||'<b>noumi</b>';
   var uid=0;
 
   /* ---------- Componente ---------- */
@@ -173,8 +172,7 @@
     var summary='';
     if(this.slot && s===4) summary='<p class="bk-when"><span>'+esc(dayLabel(ymdFmt.format(new Date(this.slot))))+'</span><b>'+esc(timeRange(this.slot))+'</b></p>';
     return '<aside class="bk-aside">'+
-      '<div class="bk-host">'+LOGO+'</div>'+
-      '<p class="bk-k">Llamada de descubrimiento</p>'+
+      '<p class="bk-k">Diagnóstico gratuito</p>'+
       '<ul class="bk-meta">'+
         '<li><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg>30 min</li>'+
         '<li><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.8" y="4" width="8.6" height="8" rx="2"/><path d="M10.4 7l3.8-2v6l-3.8-2"/></svg>Google Meet</li>'+

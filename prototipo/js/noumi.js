@@ -359,3 +359,10 @@
   new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
   sync();
 })();
+
+/* Plataformas: en el móvil la fila pasa sola; se duplica la lista para que el bucle no tenga corte */
+(function(){
+  var ul=document.querySelector('.tools ul'); if(!ul||ul.dataset.loop) return;
+  ul.dataset.loop='1';
+  [].slice.call(ul.children).forEach(function(li){ var c=li.cloneNode(true); c.classList.add('is-clone'); c.setAttribute('aria-hidden','true'); ul.appendChild(c); });
+})();

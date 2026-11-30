@@ -137,7 +137,7 @@ export async function getSlots(now = Date.now()) {
 
 function describe(input) {
   const lines = [
-    "Llamada de descubrimiento de 30 minutos por Google Meet.",
+    "Diagnóstico gratuito de 30 minutos por Google Meet.",
     "",
     `Nombre: ${input.name} ${input.lastName}`,
     `Email: ${input.email}`,
