@@ -547,6 +547,14 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
 .bk-goal input:focus-visible + span{outline:2px solid var(--fg);outline-offset:3px}
 .bk-goal:has(input[aria-invalid="true"]) > span{border-color:var(--danger)}
 /* Pie de cada paso */
+/* Landing de anuncios: consentimiento, datos recibidos y salida sin cita */
+.bk-consent{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;line-height:1.45;color:var(--muted);cursor:pointer}
+.bk-consent input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--fg);cursor:pointer}
+.bk-consent a{color:var(--fg);text-decoration:underline;text-underline-offset:.2em}
+.bk-got{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:550;color:var(--fg)}
+.bk-got svg{width:20px;height:20px;padding:3px;border-radius:50%;background:var(--lime);color:#111111;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bk-skip{min-height:40px;padding:0 4px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.bk-skip:hover{color:var(--fg)}
 .bk-foot{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .bk-foot small{color:var(--muted);font-size:13px;line-height:1.45;max-width:34ch}
 .bk-foot-pick small{display:grid;gap:1px;font-size:14px;font-variant-numeric:tabular-nums;animation:bkfade .25s var(--bk-ease)}
@@ -1017,6 +1025,46 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
   *{transition:none!important}
   .s3-panel.is-active,.s3-panel.is-open{animation:none}
   .s3-tab.is-active .s3-bar i{animation:none;width:100%}
+}
+
+/* ===== Landing de anuncios (diagnostico.html): el problema y el formulario en la primera pantalla ===== */
+.ad-head .head-in{justify-content:space-between}
+.ad-head .logo{cursor:default}
+.ad-hero{padding-block:48px 96px}
+.ad-hero-in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:start}
+.ad-copy{display:grid;gap:24px;align-content:start;padding-top:12px;position:sticky;top:112px}
+.ad-hero h1{font-size:clamp(40px,4.6vw,64px);line-height:1.04;text-wrap:balance}
+.ad-sub{font-size:19px;line-height:1.5;color:var(--muted);max-width:44ch}
+.ad-points{margin-top:4px}
+.ad-form{scroll-margin-top:96px}
+.ad-video{border-radius:var(--r-panel);overflow:hidden;background:var(--surface)}
+.ad-video video{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.ad-get{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.ad-get li{display:grid;gap:10px;align-content:start;padding-top:22px;border-top:1px solid var(--inv-line)}
+.ad-get b{font-family:var(--f-display);font-size:clamp(24px,2.4vw,32px);font-weight:500;letter-spacing:-.035em;line-height:1.1}
+.ad-get span{color:var(--on-inv-muted);font-size:16px}
+.ad-get .lx-hl{border-top-color:var(--lime)}
+.ad-get .lx-hl b{color:var(--lime)}
+.ad-steps.steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ad-foot{padding-block:0 36px}
+.ad-foot .foot-legal{margin-top:0}
+@media (max-width:1080px){
+  .ad-hero-in{grid-template-columns:minmax(0,1fr);gap:32px}
+  .ad-copy{position:static}
+  .ad-steps.steps{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .ad-get{grid-template-columns:minmax(0,1fr);gap:24px;margin-top:32px}
+}
+@media (max-width:680px){
+  .ad-hero{padding-block:20px 64px}
+  .ad-hero-in{gap:24px}
+  .ad-copy{gap:14px;padding-top:0}
+  .ad-hero h1{font-size:34px}
+  .ad-sub{font-size:16.5px}
+  .ad-points{display:none}
+  .ad-head .head-cta{display:none}
+  .ad-page .mbar{left:calc(env(safe-area-inset-left,0px) + 12px)}
 }
 
 /* ===== Móvil: barra de reserva fija y ajustes pensados para el pulgar ===== */

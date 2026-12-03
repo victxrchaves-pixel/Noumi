@@ -121,6 +121,28 @@
     }
   };
 
+  /* ---------- Origen del anuncio: se guarda al llegar y viaja con el lead y la reserva ---------- */
+  var UTM_KEYS=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','gclid','fbclid'];
+  var UTM=(function(){
+    var out={}, q=new URLSearchParams(location.search), stored={};
+    try{ stored=JSON.parse(sessionStorage.getItem('noumi-utm')||'{}')||{}; }catch(e){}
+    UTM_KEYS.forEach(function(k){ var v=q.get(k)||stored[k]; if(v) out[k]=String(v).slice(0,200); });
+    try{ sessionStorage.setItem('noumi-utm',JSON.stringify(out)); }catch(e){}
+    return out;
+  })();
+  function campaignLabel(){ return [UTM.utm_source,UTM.utm_campaign,UTM.utm_content].filter(Boolean).join(' / '); }
+
+  var LeadAPI = {
+    // Guarda los datos de la landing de anuncios (Google Sheets). Sin servidor, se simula.
+    save: function(payload){
+      if(DEMO||location.protocol==='file:') return new Promise(function(res){ setTimeout(function(){ res({ok:true,id:'demo_'+Date.now(),demo:true}); },600); });
+      return fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)}).then(function(r){
+        if(!isJson(r)){ setDemo(true); return {ok:true,id:'demo_'+Date.now(),demo:true}; }
+        return r.json().then(function(d){ if(!r.ok||!d.ok) throw {status:r.status, code:d.error}; return d; });
+      });
+    }
+  };
+
   /* ---------- Medición: GTM/GA4, Meta y OpenAI cuando estén instalados, y el panel Know me ---------- */
   function measure(name, data){
     data=data||{};
@@ -133,6 +155,13 @@
     if(window.fbq) window.fbq('track','Lead',{content_category:goal},{eventID:id});
     if(window.oaiq) window.oaiq('measure','lead_created',{type:'customer_action'},{event_id:id});
     if(typeof window.noumiTrack==='function') window.noumiTrack('lead_created', goal);
+  }
+
+  function measureSchedule(eventId, goal){
+    var id=String(eventId||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||('cita_'+Date.now());
+    if(window.dataLayer) window.dataLayer.push({event:'booking_created', event_id:id, goal:goal});
+    if(window.fbq) window.fbq('track','Schedule',{content_category:goal},{eventID:id});
+    if(typeof window.noumiTrack==='function') window.noumiTrack('booking_created', goal);
   }
 
   /* ---------- Validación ---------- */
@@ -151,7 +180,8 @@
   /* ---------- Componente ---------- */
   function Booking(root, opts){
     this.root=root; this.opts=opts||{}; this.id='bk'+(++uid);
-    this.data={goal:this.opts.goal||'', company:'', budget:'', ticket:'', web:'', social:'', message:'', name:'', lastName:'', phone:'', email:'', website:''};
+    this.lead=this.opts.mode==='lead';
+    this.data={goal:this.opts.goal||'', company:'', budget:'', ticket:'', web:'', social:'', message:'', name:'', lastName:'', phone:'', email:'', website:'', consent:false};
     this.step=1; this.slots=null; this.loadError=false; this.day=null; this.slot=null; this.month=null; this.busy=false;
     this.started=false;
     root.classList.add('bk');
@@ -196,6 +226,7 @@
     if(s===1) body=this.viewSurvey();
     else if(s===2) body=this.viewContact();
     else if(s===3) body=this.viewPick();
+    else if(s===5) body=this.viewLeadOnly();
     else body=this.viewDone();
     this.root.innerHTML='<div class="bk-card">'+this.asideHtml()+'<div class="bk-main'+dir+'">'+body+'</div></div>';
   };
@@ -227,6 +258,15 @@
 
   Booking.prototype.viewSurvey=function(){
     var d=this.data, id=this.id;
+    if(this.lead) return '<form class="bk-form" data-step="1" novalidate>'+
+      '<h3 class="bk-h">Sobre tu negocio</h3>'+
+      '<fieldset class="bk-field"><legend>¿Qué necesitas?</legend><div class="bk-goals">'+
+        GOALS.map(function(g){ return '<label class="bk-goal"><input type="radio" name="goal" value="'+g.v+'"'+(d.goal===g.v?' checked':'')+' aria-describedby="'+id+'-goal-err"><span><b>'+g.t+'</b><em>'+g.s+'</em></span></label>'; }).join('')+
+      '</div><p class="bk-err" id="'+id+'-goal-err" data-err="goal" hidden>Elige qué necesitas.</p></fieldset>'+
+      '<div class="bk-field"><label for="'+id+'-budget">Inversión mensual en publicidad</label><select id="'+id+'-budget" name="budget" aria-describedby="'+id+'-budget-err"><option value="">Elige una opción</option>'+
+        BUDGETS.map(function(o){return '<option'+(d.budget===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select><p class="bk-err" id="'+id+'-budget-err" data-err="budget" hidden>Elige cuánto inviertes al mes.</p></div>'+
+      '<div class="bk-foot"><small>Paso 1 de 2. Menos de un minuto.</small><button class="btn btn-primary" type="submit">Continuar '+ARROW+'</button></div>'+
+    '</form>';
     return '<form class="bk-form" data-step="1" novalidate>'+
       '<h3 class="bk-h">Sobre tu negocio</h3>'+
       '<fieldset class="bk-field"><legend>¿Qué necesitas?</legend><div class="bk-goals">'+
@@ -243,6 +283,25 @@
   };
 
   Booking.prototype.viewContact=function(){
+    if(this.lead) return '<form class="bk-form" data-step="2" novalidate>'+
+      '<button class="bk-back" type="button" data-go="1"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Atrás</button>'+
+      '<h3 class="bk-h">Tus datos</h3>'+
+      '<div class="bk-row">'+
+        this.field({name:'name', label:'Nombre', ac:'name', max:80, err:'Escribe tu nombre.'})+
+        this.field({name:'company', label:'Empresa o marca', ac:'organization', max:120, err:'Escribe el nombre de tu empresa o marca.'})+
+      '</div>'+
+      '<div class="bk-row">'+
+        this.field({name:'phone', label:'Teléfono', type:'tel', im:'tel', ac:'tel', ph:'612 345 678', max:30, err:'Revisa el teléfono. Si no es español, añade el prefijo de tu país.'})+
+        this.field({name:'email', label:'Email', type:'email', ac:'email', max:200, err:'Escribe un email válido, por ejemplo nombre@empresa.com.'})+
+      '</div>'+
+      '<label class="bk-consent"><input type="checkbox" name="consent"'+(this.data.consent?' checked':'')+' aria-describedby="'+this.id+'-consent-err"><span>He leído y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>'+
+      '<p class="bk-err" id="'+this.id+'-consent-err" data-err="consent" hidden>Para enviarte el diagnóstico necesitamos que aceptes la política de privacidad.</p>'+
+      '<input class="bk-trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" value="">'+
+      (this.err?'<p class="bk-alert" role="alert">'+esc(this.err)+'</p>':'')+
+      '<div class="bk-foot"><small>Paso 2 de 2. Después eliges hora.</small>'+
+        (this.busy?'<button class="btn btn-primary is-busy" type="button" disabled aria-busy="true">Enviando <span class="bk-spin" aria-hidden="true"></span></button>'
+                  :'<button class="btn btn-primary" type="submit">Pedir mi diagnóstico '+ARROW+'</button>')+'</div>'+
+    '</form>';
     return '<form class="bk-form" data-step="2" novalidate>'+
       '<button class="bk-back" type="button" data-go="1"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Atrás</button>'+
       '<h3 class="bk-h">Tus datos</h3>'+
@@ -268,7 +327,9 @@
   Booking.prototype.viewPick=function(){
     var self=this;
     if(!this.slots && !this.loadError){ this.load(); }
-    var head='<button class="bk-back" type="button" data-go="2"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Atrás</button><h3 class="bk-h">Elige día y hora</h3>';
+    var head=this.lead
+      ? '<p class="bk-got"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5l2.6 2.6L12 5.5"/></svg>Datos recibidos, '+esc(this.data.name.split(' ')[0])+'.</p><h3 class="bk-h">Elige día y hora para tu diagnóstico</h3>'
+      : '<button class="bk-back" type="button" data-go="2"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Atrás</button><h3 class="bk-h">Elige día y hora</h3>';
     if(this.loadError) return head+'<div class="bk-empty"><span>No se pueden cargar los horarios ahora mismo. Vuelve a intentarlo o escríbenos a <a href="mailto:'+CONTACT_EMAIL+'">'+CONTACT_EMAIL+'</a>.</span><button class="btn btn-soft" type="button" data-retry>Reintentar</button></div>';
     if(!this.slots) return head+'<div class="bk-pick" aria-busy="true"><div class="bk-cal bk-skel"></div><div class="bk-times">'+'<span class="bk-skel-row"></span>'.repeat(5)+'</div></div>';
     var byDay=this.byDay(), days=Object.keys(byDay);
@@ -310,7 +371,8 @@
   };
 
   Booking.prototype.footHtml=function(){
-    if(!this.slot) return '<small class="bk-tip">Elige una hora para continuar.</small>';
+    var skip=this.lead?'<button class="bk-skip" type="button" data-skip>Prefiero que me llaméis</button>':'';
+    if(!this.slot) return '<small class="bk-tip">Elige una hora para continuar.</small>'+skip;
     var when='<small><b>'+esc(dayLabel(ymdFmt.format(new Date(this.slot))))+'</b>'+esc(timeRange(this.slot))+'</small>';
     var btn=this.busy
       ? '<button class="btn btn-primary bk-confirm is-busy" type="button" disabled aria-busy="true">Reservando <span class="bk-spin" aria-hidden="true"></span></button>'
@@ -343,6 +405,15 @@
     '</div>';
   };
 
+  Booking.prototype.viewLeadOnly=function(){
+    return '<div class="bk-done" role="status">'+
+      '<span class="bk-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M6 12.5l4 4 8-9"/></svg></span>'+
+      '<h3 class="bk-h">Perfecto, te llamamos</h3>'+
+      '<p>Te llamaremos al <b>'+esc(this.data.phone)+'</b> para buscar el mejor momento. Antes revisamos tu web y tus anuncios para llegar con el diagnóstico preparado.</p>'+
+      (DEMO?'<p class="bk-demo">Vista de prueba: no se ha guardado ningún dato.</p>':'')+
+    '</div>';
+  };
+
   Booking.prototype.byDay=function(){
     var map={}; (this.slots||[]).forEach(function(iso){ var k=ymdFmt.format(new Date(iso)); (map[k]=map[k]||[]).push(iso); }); return map;
   };
@@ -355,7 +426,7 @@
 
   Booking.prototype.go=function(step, focus){
     this.step=step; this.err=null; this.render();
-    measure('booking_step',{step:['','encuesta','contacto','dia_hora','reservada'][step]});
+    measure('booking_step',{step:['','encuesta','contacto','dia_hora','reservada','prefiere_llamada'][step]});
     var t=this.root.querySelector('.bk-h'); if(!t||focus===false) return;
     t.setAttribute('tabindex','-1'); t.focus({preventScroll:true});
     // Cada paso empieza arriba: en el pop-up se sube su desplazamiento; en la página, solo si el título no se ve
@@ -365,7 +436,8 @@
 
   Booking.prototype.onInput=function(el){
     if(!el.name||!(el.name in this.data)) return;
-    if(el.type==='radio'){ if(el.checked){ this.data[el.name]=el.value; if(el.name==='goal') this.updateTicket(); } }
+    if(el.type==='checkbox') this.data[el.name]=el.checked;
+    else if(el.type==='radio'){ if(el.checked){ this.data[el.name]=el.value; if(el.name==='goal') this.updateTicket(); } }
     else this.data[el.name]=el.value;
     var e=this.root.querySelector('[data-err="'+el.name+'"]'); if(e&&!e.hidden) this.check(el.name);
   };
@@ -377,6 +449,7 @@
     else if(key==='name'||key==='lastName'||key==='company') ok=String(d[key]).trim().length>1;
     else if(key==='email') ok=EMAIL_RE.test(d.email.trim());
     else if(key==='phone') ok=phoneOk(d.phone);
+    else if(key==='consent') ok=d.consent===true;
     var e=this.root.querySelector('[data-err="'+key+'"]'); if(e) e.hidden=ok;
     this.root.querySelectorAll('[name="'+key+'"]').forEach(function(f){ f.setAttribute('aria-invalid',ok?'false':'true'); });
     var h=this.root.querySelector('[data-hint="'+key+'"]'); if(h) h.hidden=!ok;
@@ -384,11 +457,32 @@
   };
 
   Booking.prototype.onSubmit=function(form){
-    var self=this, keys=form.getAttribute('data-step')==='1'?['goal','budget','ticket']:['name','lastName','phone','email','company'];
-    [].forEach.call(form.elements,function(el){ if(el.name&&el.name in self.data&&el.type!=='radio') self.data[el.name]=el.value; });
+    var one=form.getAttribute('data-step')==='1';
+    var self=this, keys=this.lead?(one?['goal','budget']:['name','company','phone','email','consent']):(one?['goal','budget','ticket']:['name','lastName','phone','email','company']);
+    [].forEach.call(form.elements,function(el){ if(el.name&&el.name in self.data&&el.type!=='radio') self.data[el.name]=el.type==='checkbox'?el.checked:el.value; });
     var bad=keys.filter(function(k){ return !self.check(k); });
     if(bad.length){ var f=form.querySelector('[name="'+bad[0]+'"]'); if(f) f.focus(); measure('booking_error',{step:bad.join(',')}); return; }
-    this.go(form.getAttribute('data-step')==='1'?2:3);
+    if(this.lead && !one){ this.sendLead(); return; }
+    this.go(one?2:3);
+  };
+
+  // Landing de anuncios: el lead se guarda antes de elegir hora, así no se pierde aunque no reserve
+  Booking.prototype.sendLead=function(){
+    var self=this, d=this.data; if(this.busy) return;
+    if(d.website) return;   // robot
+    this.busy=true; this.err=null; this.render();
+    this.load();            // los huecos se piden a la vez para que el calendario salga al momento
+    LeadAPI.save({name:d.name.trim(), company:d.company.trim(), email:d.email.trim(), phone:d.phone.trim(), goal:d.goal, budget:d.budget,
+      consent:d.consent===true, website:d.website, utm:UTM, page:location.pathname, referrer:document.referrer.slice(0,300)})
+    .then(function(r){ self.busy=false; self.leadId=r.id; measureLead(r.id, d.goal); self.go(3); })
+    .catch(function(r){
+      self.busy=false;
+      if(r&&r.code==='invalid_phone'){ self.render(); self.check('phone'); var f=self.root.querySelector('[name="phone"]'); if(f) f.focus(); return; }
+      if(r&&r.status===400){ self.err='Revisa los datos e inténtalo de nuevo.'; self.render(); return; }
+      // Si la hoja falla, la persona sigue adelante: al reservar, sus datos llegan igualmente en la cita
+      measure('lead_error',{step:(r&&r.code)||'red'});
+      self.go(3);
+    });
   };
 
   Booking.prototype.onClick=function(e){
@@ -399,6 +493,7 @@
     else if(t.hasAttribute('data-day')){ var nd=t.getAttribute('data-day'); if(nd!==this.day){ this.day=nd; this.slot=null; this.err=null; this.refreshPick(true); } }
     else if(t.hasAttribute('data-slot')){ this.slot=t.getAttribute('data-slot'); this.err=null; this.refreshPick(false); }
     else if(t.hasAttribute('data-confirm')) this.book();
+    else if(t.hasAttribute('data-skip')){ measure('booking_step',{step:'prefiere_llamada'}); this.go(5); }
   };
 
   Booking.prototype.book=function(){
@@ -406,10 +501,12 @@
     if(d.website){ return; }   // robot
     this.busy=true; this.refreshPick(false);
     var payload={start:this.slot, duration:RULES.duration, goal:d.goal, web:d.web, budget:d.budget, ticket:d.ticket, message:d.message,
-      company:d.company.trim(), social:d.social.trim(), name:d.name.trim(), lastName:d.lastName.trim(), email:d.email.trim(), phone:d.phone.trim(), website:d.website, source:this.opts.source||location.pathname};
+      company:d.company.trim(), social:d.social.trim(), name:d.name.trim(), lastName:d.lastName.trim(), email:d.email.trim(), phone:d.phone.trim(), website:d.website, source:this.opts.source||location.pathname, campaign:campaignLabel()};
     BookingAPI.book(payload).then(function(r){
       if(!r||!r.ok) throw r;
-      self.busy=false; measureLead(r.eventId, d.goal); self.go(4);
+      self.busy=false;
+      if(self.lead) measureSchedule(r.eventId, d.goal); else measureLead(r.eventId, d.goal);
+      self.go(4);
     }).catch(function(r){
       self.busy=false;
       if(r&&r.status===409){ self.err='Esa hora se acaba de ocupar. Elige otra, por favor.'; self.slot=null; self.slots=null; self.stale=true; }
@@ -421,7 +518,7 @@
 
   /* ---------- Montaje: secciones, página y pop-up ---------- */
   document.querySelectorAll('[data-booking]').forEach(function(el){
-    new Booking(el,{goal:el.getAttribute('data-goal')||'', source:el.getAttribute('data-source')||location.pathname});
+    new Booking(el,{goal:el.getAttribute('data-goal')||'', source:el.getAttribute('data-source')||location.pathname, mode:el.getAttribute('data-mode')||''});
   });
 
   var dialog=null, modalBooking=null, lastFocus=null;
@@ -461,7 +558,7 @@
     if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey) return;
     if(a.closest('.bk')) return;
     e.preventDefault();
-    var own=document.querySelector('.book-wrap[data-booking]');   // en reservar.html el calendario ya está en la página
+    var own=document.querySelector('.book-wrap[data-booking], [data-booking][data-mode="lead"]');   // reservar.html y la landing de anuncios ya tienen el formulario en la página
     if(own){ own.scrollIntoView({behavior:'smooth',block:'start'}); return; }
     var nav=document.getElementById('nav'); if(nav&&nav.classList.contains('open')){ var mb=document.getElementById('menu-btn'); if(mb) mb.click(); }
     openModal(a.getAttribute('data-goal')||'', (a.textContent||'').trim().slice(0,30)||'popup');

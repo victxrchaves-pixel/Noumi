@@ -82,3 +82,45 @@ Ya preparada, se activa sola cuando estén instalados GTM, GA4, el píxel de Met
 | `lead_created` | Reserva confirmada (la conversión). También `Lead` a Meta y `lead_created` a OpenAI, con el mismo `event_id` para poder deduplicar con eventos de servidor. |
 
 Todos los eventos aparecen también en el panel "Know me" de la web.
+
+## Landing de anuncios (diagnostico.html)
+
+`prototipo/diagnostico.html` es la página a la que llevan los anuncios. No tiene menú ni enlaces de salida (solo la política de privacidad) y no la indexan los buscadores (`noindex`).
+
+**Flujo:**
+
+1. **Tu negocio:** qué necesita y su inversión mensual en publicidad.
+2. **Tus datos:** nombre, empresa o marca, teléfono y email, más la casilla de privacidad (obligatoria). Al enviar, el lead se guarda en Google Sheets, aunque después no reserve.
+3. **Día y hora** del diagnóstico gratuito, o "Prefiero que me llaméis", que termina sin cita.
+
+Si la hoja falla, la persona sigue adelante sin enterarse. Si reserva, sus datos llegan igualmente en la cita.
+
+**Origen del anuncio:** los parámetros `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `gclid` y `fbclid` de la URL se guardan al entrar. Van en la fila de la hoja y, si reserva, en la descripción de la cita ("Anuncio: meta / campaña / anuncio"). Pon siempre UTM en las URL de los anuncios, por ejemplo:
+
+```
+https://noumiconsultant.vercel.app/prototipo/diagnostico.html?utm_source=meta&utm_medium=paid&utm_campaign=diagnostico&utm_content=video-a
+```
+
+**Medición:**
+
+| Evento | Cuándo |
+|---|---|
+| `lead_created` | Deja sus datos. Es la conversión para los anuncios: también `Lead` a Meta. |
+| `booking_created` | Reserva hora. También `Schedule` a Meta. |
+| `lead_error` | La hoja no ha guardado el lead. |
+
+### Activar Google Sheets
+
+1. Con la cuenta noumiconsultant@gmail.com, crea una hoja de cálculo nueva (por ejemplo, "Leads Noumi") y renombra la primera pestaña a **Leads**.
+2. En la fila 1 escribe los títulos de las columnas: Fecha, Nombre, Empresa o marca, Email, Teléfono, Qué necesita, Inversión mensual, utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid, fbclid, Página, Procedencia, Consentimiento, Id.
+3. Copia el **id** de la hoja: es la parte de la URL entre `/d/` y `/edit`.
+4. En Google Cloud, en el mismo proyecto del calendario, activa la **Google Sheets API** (APIs y servicios → Biblioteca).
+5. Vuelve a ejecutar `node scripts/google-auth.mjs` en `referencia/calendario-reservas/`. Ahora pide también permiso para Google Sheets, así que acepta todas las casillas. Genera un `GOOGLE_REFRESH_TOKEN` nuevo.
+6. En Vercel (Settings → Environment Variables):
+   - sustituye `GOOGLE_REFRESH_TOKEN` por el nuevo;
+   - añade `GOOGLE_SHEETS_ID` con el id de la hoja.
+7. Vuelve a desplegar (Redeploy). Envía el formulario con tus datos y comprueba que aparece la fila y que el calendario sigue funcionando.
+
+| Síntoma | Causa |
+|---|---|
+| El lead no aparece en la hoja | Falta `GOOGLE_SHEETS_ID`, la pestaña no se llama "Leads", la Sheets API no está activada o el token es el antiguo (sin permiso de Sheets) |

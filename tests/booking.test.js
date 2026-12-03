@@ -10,15 +10,19 @@ process.env.GOOGLE_REFRESH_TOKEN = "test-refresh";
 const { getSlots } = await import("../api/_lib/booking.js");
 const slotsHandler = (await import("../api/booking/slots.js")).default;
 const bookHandler = (await import("../api/booking/index.js")).default;
+const leadHandler = (await import("../api/lead/index.js")).default;
 
 let busy = [];
 let inserted = [];
 let tokenOk = true;
+let appended = [];
 
 beforeEach(() => {
   busy = [];
   inserted = [];
+  appended = [];
   tokenOk = true;
+  process.env.GOOGLE_SHEETS_ID = "sheet123";
   globalThis.fetch = async (url, init) => {
     const u = String(url);
     if (u.startsWith("https://oauth2.googleapis.com/token")) {
@@ -27,6 +31,10 @@ beforeEach(() => {
         : new Response("no", { status: 400 });
     }
     if (u.endsWith("/freeBusy")) return Response.json({ calendars: { primary: { busy } } });
+    if (u.startsWith("https://sheets.googleapis.com/")) {
+      appended.push({ url: u, body: JSON.parse(init.body) });
+      return Response.json({ updates: { updatedRows: 1 } });
+    }
     if (u.includes("/events?")) {
       inserted.push(JSON.parse(init.body));
       return Response.json({ id: "evt123", hangoutLink: "https://meet.google.com/abc-defg-hij" });
@@ -145,7 +153,7 @@ test("rechaza teléfonos de relleno o inválidos", async () => {
 
 test("rechaza campos que faltan, objetivos desconocidos y otra duración", async () => {
   const base = await validBody();
-  for (const patch of [{ name: "" }, { lastName: "" }, { company: "" }, { email: "ana@" }, { goal: "otro" }, { budget: "" }, { ticket: "" }, { duration: 60 }, { start: "" }]) {
+  for (const patch of [{ name: "" }, { company: "" }, { email: "ana@" }, { goal: "otro" }, { budget: "" }, { duration: 60 }, { start: "" }]) {
     const res = mockRes();
     await bookHandler({ method: "POST", body: { ...base, ...patch } }, res);
     assert.equal(res.statusCode, 400, JSON.stringify(patch));
@@ -183,4 +191,65 @@ test("solo acepta los métodos previstos", async () => {
   const b = mockRes();
   await slotsHandler({ method: "POST" }, b);
   assert.equal(b.statusCode, 405);
+});
+
+test("la reserva desde la landing de anuncios no necesita apellidos ni ticket y guarda el anuncio", async () => {
+  const body = { ...(await validBody()), lastName: "", ticket: "", source: "anuncios", campaign: "meta / diagnostico-otono" };
+  const res = mockRes();
+  await bookHandler({ method: "POST", body }, res);
+  assert.equal(res.statusCode, 200);
+  const ev = inserted[0];
+  assert.equal(ev.attendees[0].displayName, "Ana");
+  assert.ok(ev.description.includes("Anuncio: meta / diagnostico-otono"));
+});
+
+function leadBody() {
+  return {
+    name: "Marta Gil", company: "=HYPERLINK(\"x\")", email: "marta@ejemplo.com", phone: "612 345 678",
+    goal: "leads", budget: "De 1.000 a 3.000 €", consent: true, website: "",
+    page: "/prototipo/diagnostico.html", referrer: "https://www.facebook.com/",
+    utm: { utm_source: "meta", utm_medium: "paid", utm_campaign: "diagnostico", fbclid: "abc" },
+  };
+}
+
+test("POST /api/lead guarda una fila en Google Sheets como texto, con el origen del anuncio", async () => {
+  const res = mockRes();
+  await leadHandler({ method: "POST", body: leadBody() }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(appended.length, 1);
+  assert.ok(appended[0].url.includes("/spreadsheets/sheet123/values/"));
+  assert.ok(appended[0].url.includes("valueInputOption=RAW"), "nunca interpreta fórmulas");
+  const row = appended[0].body.values[0];
+  assert.equal(row[1], "Marta Gil");
+  assert.equal(row[2], "=HYPERLINK(\"x\")");
+  assert.equal(row[4], "+34 612 34 56 78");
+  assert.equal(row[5], "Lead Generation (conseguir clientes para un servicio)");
+  assert.equal(row[7], "meta");
+  assert.equal(row[9], "diagnostico");
+  assert.equal(row[13], "abc");
+  assert.equal(row[16], "Sí");
+});
+
+test("POST /api/lead exige consentimiento, datos válidos y teléfono real", async () => {
+  for (const patch of [{ consent: false }, { name: "" }, { company: "" }, { email: "x@" }, { goal: "otro" }, { budget: "" }]) {
+    const res = mockRes();
+    await leadHandler({ method: "POST", body: { ...leadBody(), ...patch } }, res);
+    assert.equal(res.statusCode, 400, JSON.stringify(patch));
+  }
+  const p = mockRes();
+  await leadHandler({ method: "POST", body: { ...leadBody(), phone: "600000000" } }, p);
+  assert.equal(p.body.error, "invalid_phone");
+  const bot = mockRes();
+  await leadHandler({ method: "POST", body: { ...leadBody(), website: "spam" } }, bot);
+  assert.equal(bot.statusCode, 400);
+  assert.equal(appended.length, 0);
+});
+
+test("POST /api/lead sin hoja configurada responde 503", async () => {
+  delete process.env.GOOGLE_SHEETS_ID;
+  const res = mockRes();
+  await leadHandler({ method: "POST", body: leadBody() }, res);
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.body.error, "not_configured");
 });

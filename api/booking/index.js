@@ -28,18 +28,17 @@ export default async function handler(req, res) {
     web: text(body.web, 200),
     message: text(body.message, 2000),
     source: text(body.source, 60),
+    campaign: text(body.campaign, 200),
   };
 
   if (
     Number(body.duration) !== DURATION ||
     !input.start ||
     input.name.length < 2 ||
-    input.lastName.length < 2 ||
     input.company.length < 2 ||
     !EMAIL_RE.test(input.email) ||
     !GOALS[input.goal] ||
-    !input.budget ||
-    !input.ticket
+    !input.budget
   ) {
     return res.status(400).json({ error: "invalid_fields" });
   }

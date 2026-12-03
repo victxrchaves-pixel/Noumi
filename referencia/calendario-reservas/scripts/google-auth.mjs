@@ -17,6 +17,8 @@ const SCOPES = [
   "email",
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/calendar.freebusy",
+  // Para guardar los leads de la landing de anuncios en una hoja de Google Sheets
+  "https://www.googleapis.com/auth/spreadsheets",
 ];
 
 function readEnv() {

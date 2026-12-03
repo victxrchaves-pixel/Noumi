@@ -341,7 +341,7 @@
   var bar=document.createElement('div');
   bar.className='mbar'; bar.id='mbar';
   bar.innerHTML='<a class="btn btn-primary mbar-cta" href="#reservar"'+(inline?' data-goal="'+inline.getAttribute('data-goal')+'"':'')+'>'+
-    '<span class="mbar-txt"><b>Reservar llamada</b><small>30 min · sin compromiso</small></span>'+
+    '<span class="mbar-txt"><b>'+(document.body.getAttribute('data-mbar')||'Reservar llamada')+'</b><small>30 min · sin compromiso</small></span>'+
     '<span class="ic"><svg class="i" viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span></a>';
   document.body.appendChild(bar);
   var main=document.querySelector('main'), hero=main&&main.firstElementChild;

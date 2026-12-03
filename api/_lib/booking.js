@@ -65,7 +65,7 @@ function isoWeekday(ymd) {
 
 let cachedToken = null;
 
-async function accessToken() {
+export async function accessToken() {
   if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) return cachedToken.value;
   const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN } = process.env;
   if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REFRESH_TOKEN) throw new BookingError("not_configured");
@@ -139,18 +139,19 @@ function describe(input) {
   const lines = [
     "Diagnóstico gratuito de 30 minutos por Google Meet.",
     "",
-    `Nombre: ${input.name} ${input.lastName}`,
+    `Nombre: ${[input.name, input.lastName].filter(Boolean).join(" ")}`,
     `Email: ${input.email}`,
     `Teléfono: ${input.phone}`,
     "",
     `Empresa o marca: ${input.company}`,
     `Qué necesita: ${GOALS[input.goal]}`,
     `Inversión mensual en publicidad: ${input.budget}`,
-    `Ticket medio o valor de un cliente: ${input.ticket}`,
+    `Ticket medio o valor de un cliente: ${input.ticket || "No lo ha indicado"}`,
     `Web: ${input.web || "No tiene o no la ha indicado"}`,
     `Red social: ${input.social || "No la ha indicado"}`,
   ];
   if (input.message) lines.push("", "Qué le preocupa:", input.message);
+  if (input.campaign) lines.push("", `Anuncio: ${input.campaign}`);
   lines.push("", `Reservado desde la web de Noumi Consultant (${input.source || "web"}).`);
   return lines.join("\n");
 }
@@ -169,7 +170,7 @@ export async function createBooking(input) {
       description: describe(input),
       start: { dateTime: start.toISOString(), timeZone: RULES.timeZone },
       end: { dateTime: end.toISOString(), timeZone: RULES.timeZone },
-      attendees: [{ email: input.email, displayName: `${input.name} ${input.lastName}` }],
+      attendees: [{ email: input.email, displayName: [input.name, input.lastName].filter(Boolean).join(" ") }],
       conferenceData: { createRequest: { requestId: crypto.randomUUID(), conferenceSolutionKey: { type: "hangoutsMeet" } } },
       reminders: { useDefault: true },
     }
