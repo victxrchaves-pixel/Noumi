@@ -547,7 +547,7 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
 .bk-goal input:focus-visible + span{outline:2px solid var(--fg);outline-offset:3px}
 .bk-goal:has(input[aria-invalid="true"]) > span{border-color:var(--danger)}
 /* Pie de cada paso */
-/* Landing de anuncios: cómo y cuándo contactar, y consentimiento */
+/* Landing de anuncios: cómo y cuándo contactar, y la información de privacidad */
 .bk-chips{display:flex;flex-wrap:wrap;gap:8px}
 .bk-chip{position:relative;flex:1 1 0;min-width:96px}
 .bk-chip input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
@@ -558,9 +558,8 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
 .bk-chip input:checked + span{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg);color:var(--fg)}
 .bk-chip input:focus-visible + span{outline:2px solid var(--fg);outline-offset:3px}
 @media (hover:hover) and (pointer:fine){.bk-chip:hover > span{border-color:var(--muted)}}
-.bk-consent{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;line-height:1.45;color:var(--muted);cursor:pointer}
-.bk-consent input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--fg);cursor:pointer}
-.bk-consent a{color:var(--fg);text-decoration:underline;text-underline-offset:.2em}
+.bk-legal{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.bk-legal a{color:var(--fg);text-decoration:underline;text-underline-offset:.2em}
 .bk-foot{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .bk-foot small{color:var(--muted);font-size:13px;line-height:1.45;max-width:34ch}
 .bk-foot-pick small{display:grid;gap:1px;font-size:14px;font-variant-numeric:tabular-nums;animation:bkfade .25s var(--bk-ease)}

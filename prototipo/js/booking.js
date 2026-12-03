@@ -177,7 +177,7 @@
   function Booking(root, opts){
     this.root=root; this.opts=opts||{}; this.id='bk'+(++uid);
     this.lead=this.opts.mode==='lead';
-    this.data={goal:this.opts.goal||'', company:'', budget:'', ticket:'', web:'', social:'', message:'', name:'', lastName:'', phone:'', email:'', website:'', consent:false, contact:'', time:''};
+    this.data={goal:this.opts.goal||'', company:'', budget:'', ticket:'', web:'', social:'', message:'', name:'', lastName:'', phone:'', email:'', website:'', contact:'', time:''};
     this.step=1; this.slots=null; this.loadError=false; this.day=null; this.slot=null; this.month=null; this.busy=false;
     this.started=false;
     root.classList.add('bk');
@@ -311,11 +311,10 @@
         this.field({name:'phone', label:'Teléfono', type:'tel', im:'tel', ac:'tel', ph:'612 345 678', max:30, err:'Revisa el teléfono. Si no es español, añade el prefijo de tu país.'})+
         this.field({name:'email', label:'Email', type:'email', ac:'email', max:200, err:'Escribe un email válido, por ejemplo nombre@empresa.com.'})+
       '</div>'+
-      '<label class="bk-consent"><input type="checkbox" name="consent"'+(this.data.consent?' checked':'')+' aria-describedby="'+this.id+'-consent-err"><span>He leído y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>'+
-      '<p class="bk-err" id="'+this.id+'-consent-err" data-err="consent" hidden>Para enviarte el diagnóstico necesitamos que aceptes la política de privacidad.</p>'+
       '<input class="bk-trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" value="">'+
       (this.err?'<p class="bk-alert" role="alert">'+esc(this.err)+'</p>':'')+
-      '<div class="bk-foot"><small>Paso 3 de 3. Usamos tus datos solo para contactarte.</small>'+
+      '<p class="bk-legal">Noumi Consultant usará tus datos para contactarte y prepararte el diagnóstico. No los cedemos a terceros. Puedes acceder a ellos, corregirlos o borrarlos escribiendo a '+CONTACT_EMAIL+'. Más información en la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>'+
+      '<div class="bk-foot"><small>Paso 3 de 3.</small>'+
         (this.busy?'<button class="btn btn-primary is-busy" type="button" disabled aria-busy="true">Enviando <span class="bk-spin" aria-hidden="true"></span></button>'
                   :'<button class="btn btn-primary" type="submit">Pedir mi diagnóstico '+ARROW+'</button>')+'</div>'+
     '</form>';
@@ -469,7 +468,6 @@
     else if(key==='name'||key==='lastName'||key==='company') ok=String(d[key]).trim().length>1;
     else if(key==='email') ok=EMAIL_RE.test(d.email.trim());
     else if(key==='phone') ok=phoneOk(d.phone);
-    else if(key==='consent') ok=d.consent===true;
     else if(key==='contact') ok=!!d.contact;
     else if(key==='time') ok=d.contact==='email'||!!d.time;
     var e=this.root.querySelector('[data-err="'+key+'"]'); if(e) e.hidden=ok;
@@ -480,7 +478,7 @@
 
   Booking.prototype.onSubmit=function(form){
     var st=form.getAttribute('data-step'), one=st==='1';
-    var self=this, keys=this.lead?(one?['goal','budget']:st==='pref'?['contact','time']:['name','company','phone','email','consent']):(one?['goal','budget','ticket']:['name','lastName','phone','email','company']);
+    var self=this, keys=this.lead?(one?['goal','budget']:st==='pref'?['contact','time']:['name','company','phone','email']):(one?['goal','budget','ticket']:['name','lastName','phone','email','company']);
     [].forEach.call(form.elements,function(el){ if(el.name&&el.name in self.data&&el.type!=='radio') self.data[el.name]=el.type==='checkbox'?el.checked:el.value; });
     var bad=keys.filter(function(k){ return !self.check(k); });
     if(bad.length){ var f=form.querySelector('[name="'+bad[0]+'"]'); if(f) f.focus(); measure('booking_error',{step:bad.join(',')}); return; }
@@ -495,7 +493,7 @@
     this.busy=true; this.err=null; this.render();
     LeadAPI.save({name:d.name.trim(), company:d.company.trim(), email:d.email.trim(), phone:d.phone.trim(), goal:d.goal, budget:d.budget,
       contact:d.contact, time:d.contact==='email'?'':d.time,
-      consent:d.consent===true, website:d.website, utm:UTM, page:location.pathname, referrer:document.referrer.slice(0,300)})
+      website:d.website, utm:UTM, page:location.pathname, referrer:document.referrer.slice(0,300)})
     .then(function(r){ self.busy=false; self.leadId=r.id; measureLead(r.id, d.goal); self.go(5); })
     .catch(function(r){
       self.busy=false;

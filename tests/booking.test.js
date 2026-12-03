@@ -206,7 +206,7 @@ test("la reserva desde la landing de anuncios no necesita apellidos ni ticket y 
 function leadBody() {
   return {
     name: "Marta Gil", company: "=HYPERLINK(\"x\")", email: "marta@ejemplo.com", phone: "612 345 678",
-    goal: "leads", budget: "De 1.000 a 3.000 €", contact: "whatsapp", time: "tarde", consent: true, website: "",
+    goal: "leads", budget: "De 1.000 a 3.000 €", contact: "whatsapp", time: "tarde", website: "",
     page: "/prototipo/diagnostico.html", referrer: "https://www.facebook.com/",
     utm: { utm_source: "meta", utm_medium: "paid", utm_campaign: "diagnostico", fbclid: "abc" },
   };
@@ -230,11 +230,11 @@ test("POST /api/lead guarda una fila en Google Sheets como texto, con el origen 
   assert.equal(row[9], "meta");
   assert.equal(row[11], "diagnostico");
   assert.equal(row[15], "abc");
-  assert.equal(row[18], "Sí");
+  assert.equal(row[18], "Informado en el formulario");
 });
 
-test("POST /api/lead exige consentimiento, datos válidos y teléfono real", async () => {
-  for (const patch of [{ consent: false }, { name: "" }, { company: "" }, { email: "x@" }, { goal: "otro" }, { budget: "" }, { contact: "fax" }, { time: "" }]) {
+test("POST /api/lead exige datos válidos y teléfono real", async () => {
+  for (const patch of [{ name: "" }, { company: "" }, { email: "x@" }, { goal: "otro" }, { budget: "" }, { contact: "fax" }, { time: "" }]) {
     const res = mockRes();
     await leadHandler({ method: "POST", body: { ...leadBody(), ...patch } }, res);
     assert.equal(res.statusCode, 400, JSON.stringify(patch));

@@ -91,7 +91,7 @@ Todos los eventos aparecen también en el panel "Know me" de la web.
 
 1. **Tu negocio:** qué necesita y su inversión mensual en publicidad.
 2. **Contacto:** cómo prefiere que le contactemos (llamada, WhatsApp o email) y la franja: mañana (9 a 14 h), tarde (15 a 19 h) o cualquiera. Si elige email, no se pide franja.
-3. **Tus datos:** nombre, empresa o marca, teléfono y email, más la casilla de privacidad (obligatoria). Al enviar, el lead se guarda en Google Sheets y se le confirma cómo y cuándo le contactaremos.
+3. **Tus datos:** nombre, empresa o marca, teléfono y email. Debajo va un texto corto con la información básica de privacidad y el enlace a la política (no hay casilla: los datos se usan para atender su petición, no hace falta consentimiento). Al enviar, el lead se guarda en Google Sheets y se le confirma cómo y cuándo le contactaremos.
 
 Si la hoja falla, la persona ve un aviso para reintentar o escribir a noumiconsultant@gmail.com: nunca se da por enviado un lead que no se ha guardado.
 
@@ -111,7 +111,7 @@ https://noumiconsultant.vercel.app/prototipo/diagnostico.html?utm_source=meta&ut
 ### Activar Google Sheets
 
 1. Con la cuenta noumiconsultant@gmail.com, crea una hoja de cálculo nueva (por ejemplo, "Leads Noumi") y renombra la primera pestaña a **Leads**.
-2. En la fila 1 escribe los títulos de las columnas: Fecha, Nombre, Empresa o marca, Email, Teléfono, Qué necesita, Inversión mensual, Contactar por, Franja, utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid, fbclid, Página, Procedencia, Consentimiento, Id.
+2. En la fila 1 escribe los títulos de las columnas: Fecha, Nombre, Empresa o marca, Email, Teléfono, Qué necesita, Inversión mensual, Contactar por, Franja, utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid, fbclid, Página, Procedencia, Privacidad, Id.
 3. Copia el **id** de la hoja: es la parte de la URL entre `/d/` y `/edit`.
 4. En Google Cloud, en el mismo proyecto del calendario, activa la **Google Sheets API** (APIs y servicios → Biblioteca).
 5. Vuelve a ejecutar `node scripts/google-auth.mjs` en `referencia/calendario-reservas/`. Ahora pide también permiso para Google Sheets, así que acepta todas las casillas. Genera un `GOOGLE_REFRESH_TOKEN` nuevo.

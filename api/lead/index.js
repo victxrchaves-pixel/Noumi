@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     id: crypto.randomUUID(),
   };
 
-  if (lead.name.length < 2 || lead.company.length < 2 || !EMAIL_RE.test(lead.email) || !GOALS[lead.goal] || !lead.budget || body.consent !== true ||
+  if (lead.name.length < 2 || lead.company.length < 2 || !EMAIL_RE.test(lead.email) || !GOALS[lead.goal] || !lead.budget ||
       !CONTACTS[lead.contact] || (lead.contact !== "email" && !TIMES[lead.time])) {
     return res.status(400).json({ error: "invalid_fields" });
   }

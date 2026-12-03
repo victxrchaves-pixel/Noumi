@@ -8,7 +8,7 @@ export const SHEET_RANGE = "Leads!A:T";
 export const HEADERS = [
   "Fecha", "Nombre", "Empresa o marca", "Email", "Teléfono", "Qué necesita", "Inversión mensual", "Contactar por", "Franja",
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid",
-  "Página", "Procedencia", "Consentimiento", "Id",
+  "Página", "Procedencia", "Privacidad", "Id",
 ];
 
 const madrid = new Intl.DateTimeFormat("es-ES", {
@@ -24,7 +24,7 @@ export function leadRow(lead, now = new Date()) {
     madrid.format(now), lead.name, lead.company, lead.email, lead.phone, GOALS[lead.goal] || lead.goal, lead.budget,
     CONTACTS[lead.contact] || "", TIMES[lead.time] || "",
     u.utm_source || "", u.utm_medium || "", u.utm_campaign || "", u.utm_content || "", u.utm_term || "", u.gclid || "", u.fbclid || "",
-    lead.page || "", lead.referrer || "", "Sí", lead.id,
+    lead.page || "", lead.referrer || "", "Informado en el formulario", lead.id,
   ];
 }
 
