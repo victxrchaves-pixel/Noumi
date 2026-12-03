@@ -100,8 +100,12 @@
     // En móvil cada paso se despliega y se pliega al tocarlo
     tabs.forEach(function(t,i){t.addEventListener('click',function(){
       if(desk.matches){ show(i,true); return; }
-      var open=!panels[i].classList.contains('is-open');
-      panels[i].classList.toggle('is-open',open); t.setAttribute('aria-expanded',open?'true':'false');
+      var open=!panels[i].classList.contains('is-open'), before=t.getBoundingClientRect().top;
+      // Solo uno abierto a la vez: abrir un paso cierra el anterior
+      panels.forEach(function(p,j){ var on=open&&j===i; p.classList.toggle('is-open',on); tabs[j].setAttribute('aria-expanded',on?'true':'false'); });
+      // Si se cierra un paso que estaba encima, el que tocas no se mueve de debajo del dedo
+      var shift=t.getBoundingClientRect().top-before;
+      if(Math.abs(shift)>1) window.scrollBy(0,shift);
       if(open) track('service_step',t.getAttribute('data-name'));
     });});
     s3.addEventListener('animationend',function(e){
