@@ -1,6 +1,6 @@
 // POST /api/lead → guarda los datos de la landing de anuncios en Google Sheets.
 import { BookingError, GOALS } from "../_lib/booking.js";
-import { saveLead } from "../_lib/leads.js";
+import { CONTACTS, TIMES, saveLead } from "../_lib/leads.js";
 import { normalizePhone } from "../_lib/phone.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -22,15 +22,19 @@ export default async function handler(req, res) {
     email: text(body.email, 200),
     goal: text(body.goal, 20),
     budget: text(body.budget, 60),
+    contact: text(body.contact, 20),
+    time: text(body.time, 20),
     page: text(body.page, 200),
     referrer: text(body.referrer, 300),
     utm: Object.fromEntries(UTM_KEYS.map((k) => [k, text(utmIn[k], 200)])),
     id: crypto.randomUUID(),
   };
 
-  if (lead.name.length < 2 || lead.company.length < 2 || !EMAIL_RE.test(lead.email) || !GOALS[lead.goal] || !lead.budget || body.consent !== true) {
+  if (lead.name.length < 2 || lead.company.length < 2 || !EMAIL_RE.test(lead.email) || !GOALS[lead.goal] || !lead.budget || body.consent !== true ||
+      !CONTACTS[lead.contact] || (lead.contact !== "email" && !TIMES[lead.time])) {
     return res.status(400).json({ error: "invalid_fields" });
   }
+  if (lead.contact === "email") lead.time = "";
   lead.phone = normalizePhone(body.phone);
   if (!lead.phone) return res.status(400).json({ error: "invalid_phone" });
 

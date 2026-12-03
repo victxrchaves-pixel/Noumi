@@ -206,7 +206,7 @@ test("la reserva desde la landing de anuncios no necesita apellidos ni ticket y 
 function leadBody() {
   return {
     name: "Marta Gil", company: "=HYPERLINK(\"x\")", email: "marta@ejemplo.com", phone: "612 345 678",
-    goal: "leads", budget: "De 1.000 a 3.000 €", consent: true, website: "",
+    goal: "leads", budget: "De 1.000 a 3.000 €", contact: "whatsapp", time: "tarde", consent: true, website: "",
     page: "/prototipo/diagnostico.html", referrer: "https://www.facebook.com/",
     utm: { utm_source: "meta", utm_medium: "paid", utm_campaign: "diagnostico", fbclid: "abc" },
   };
@@ -225,14 +225,16 @@ test("POST /api/lead guarda una fila en Google Sheets como texto, con el origen 
   assert.equal(row[2], "=HYPERLINK(\"x\")");
   assert.equal(row[4], "+34 612 34 56 78");
   assert.equal(row[5], "Lead Generation (conseguir clientes para un servicio)");
-  assert.equal(row[7], "meta");
-  assert.equal(row[9], "diagnostico");
-  assert.equal(row[13], "abc");
-  assert.equal(row[16], "Sí");
+  assert.equal(row[7], "WhatsApp");
+  assert.equal(row[8], "Por la tarde (15 a 19 h)");
+  assert.equal(row[9], "meta");
+  assert.equal(row[11], "diagnostico");
+  assert.equal(row[15], "abc");
+  assert.equal(row[18], "Sí");
 });
 
 test("POST /api/lead exige consentimiento, datos válidos y teléfono real", async () => {
-  for (const patch of [{ consent: false }, { name: "" }, { company: "" }, { email: "x@" }, { goal: "otro" }, { budget: "" }]) {
+  for (const patch of [{ consent: false }, { name: "" }, { company: "" }, { email: "x@" }, { goal: "otro" }, { budget: "" }, { contact: "fax" }, { time: "" }]) {
     const res = mockRes();
     await leadHandler({ method: "POST", body: { ...leadBody(), ...patch } }, res);
     assert.equal(res.statusCode, 400, JSON.stringify(patch));
@@ -252,4 +254,13 @@ test("POST /api/lead sin hoja configurada responde 503", async () => {
   await leadHandler({ method: "POST", body: leadBody() }, res);
   assert.equal(res.statusCode, 503);
   assert.equal(res.body.error, "not_configured");
+});
+
+test("POST /api/lead por email no necesita franja horaria", async () => {
+  const res = mockRes();
+  await leadHandler({ method: "POST", body: { ...leadBody(), contact: "email", time: "" } }, res);
+  assert.equal(res.statusCode, 200);
+  const row = appended[0].body.values[0];
+  assert.equal(row[7], "Email");
+  assert.equal(row[8], "");
 });

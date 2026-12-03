@@ -547,14 +547,20 @@ h1{font-family:var(--f-serif);font-weight:500;font-size:clamp(44px,6.4vw,86px);l
 .bk-goal input:focus-visible + span{outline:2px solid var(--fg);outline-offset:3px}
 .bk-goal:has(input[aria-invalid="true"]) > span{border-color:var(--danger)}
 /* Pie de cada paso */
-/* Landing de anuncios: consentimiento, datos recibidos y salida sin cita */
+/* Landing de anuncios: cómo y cuándo contactar, y consentimiento */
+.bk-chips{display:flex;flex-wrap:wrap;gap:8px}
+.bk-chip{position:relative;flex:1 1 0;min-width:96px}
+.bk-chip input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.bk-chip,.bk-goal{-webkit-tap-highlight-color:transparent}
+.bk-chip > span{display:grid;gap:2px;justify-items:center;text-align:center;min-height:52px;align-content:center;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--raised);color:var(--muted);transition:border-color .15s ease,color .15s ease}
+.bk-chip b{font-weight:550;font-size:15px}
+.bk-chip em{font-style:normal;font-size:12.5px;opacity:.8}
+.bk-chip input:checked + span{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg);color:var(--fg)}
+.bk-chip input:focus-visible + span{outline:2px solid var(--fg);outline-offset:3px}
+@media (hover:hover) and (pointer:fine){.bk-chip:hover > span{border-color:var(--muted)}}
 .bk-consent{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;line-height:1.45;color:var(--muted);cursor:pointer}
 .bk-consent input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--fg);cursor:pointer}
 .bk-consent a{color:var(--fg);text-decoration:underline;text-underline-offset:.2em}
-.bk-got{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:550;color:var(--fg)}
-.bk-got svg{width:20px;height:20px;padding:3px;border-radius:50%;background:var(--lime);color:#111111;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.bk-skip{min-height:40px;padding:0 4px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
-.bk-skip:hover{color:var(--fg)}
 .bk-foot{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .bk-foot small{color:var(--muted);font-size:13px;line-height:1.45;max-width:34ch}
 .bk-foot-pick small{display:grid;gap:1px;font-size:14px;font-variant-numeric:tabular-nums;animation:bkfade .25s var(--bk-ease)}
